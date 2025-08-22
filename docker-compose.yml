@@ -1,0 +1,28 @@
+services:
+  mini-soar-app:
+    build: .
+    container_name: mini-soar
+    ports: ["8501:8501"]
+    volumes:
+      - .:/app
+    environment:
+      FAST_BOOT: "1"  # UI first; train manually once
+    command:
+      - /bin/sh
+      - -lc
+      - |
+          set -e
+          if [ "$${FAST_BOOT:-0}" = "1" ]; then
+            echo "FAST_BOOT=1: skipping training";
+          else
+            if [ ! -f models/phishing_url_detector.pkl ]; then
+              echo "Training model..."; python train_model.py;
+            else
+              echo "Model already present. Skipping training.";
+            fi
+          fi
+          exec streamlit run app.py \
+            --server.address 0.0.0.0 \
+            --server.port 8501 \
+            --server.fileWatcherType none \
+            --browser.gatherUsageStats false
